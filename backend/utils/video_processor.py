@@ -411,7 +411,7 @@ class VideoProcessor:
         
         for clip_data in clips_data:
             clip_id = clip_data['id']
-            title = clip_data.get('title', f"片段_{clip_id}")
+            title = clip_data.get('title', f"클립_{clip_id}")
             start_time = clip_data['start_time']
             end_time = clip_data['end_time']
             

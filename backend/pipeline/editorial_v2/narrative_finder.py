@@ -55,6 +55,8 @@ _PREAMBLE_RATIO_THRESHOLD = 0.70
 _MIN_SUBSTANTIVE_SEC = 10.0
 _MIN_ANSWER_AFTER_Q_SEC = 12.0
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+# 제목 언어 검사: 한국어(한글) 제목도 통과시킨다.
+_TITLE_LANG_RE = re.compile(r"[\u4e00-\u9fff\uac00-\ud7a3]")
 
 _VALID_ARC_TYPES: frozenset[str] = frozenset(
     {
@@ -464,9 +466,9 @@ def _parse_window_candidates(
     if (
         parsed
         and _window_is_cjk(doc, first, last)
-        and sum(bool(_CJK_RE.search(c.title)) for c in parsed) < len(parsed) / 2
+        and sum(bool(_TITLE_LANG_RE.search(c.title)) for c in parsed) < len(parsed) / 2
     ):
-        raise ValueError("title 与 reason 必须用中文写")
+        raise ValueError("title 与 reason 必须用韩语（한국어）写")
     return parsed
 
 
@@ -695,7 +697,7 @@ def discover_narrative_candidates(
                 active_prompt = compact_prompt
                 payload = {
                     **payload,
-                    "previous_error": "上一次输出格式不合格。请严格按 JSON 字段、行号区间与中文标题要求重新返回。",
+                    "previous_error": "上一次输出格式不合格。请严格按 JSON 字段、行号区间与韩语（한국어）标题要求重新返回。",
                 }
             except (JobDurationExceeded, JobStopped, ProjectDeleted, ServiceRestarted):
                 raise

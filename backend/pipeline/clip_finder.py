@@ -43,6 +43,8 @@ OVERLAP_SEC = 4 * 60
 WINDOW_CHARS = 70_000     # keep one request well inside a 128K-token context
 DUPLICATE_OVERLAP = 0.5   # picks sharing more than half of the shorter one are the same moment
 CJK = re.compile(r'[\u4e00-\u9fff]')
+# 제목 언어 검사: 한국어(한글) 제목도 통과시킨다.
+TITLE_LANG = re.compile(r'[\u4e00-\u9fff\uac00-\ud7a3]')
 
 
 def short_video_profile(profile: DurationProfile) -> DurationProfile:
@@ -277,8 +279,8 @@ PROMPT = (
     '一个回答讲完就立刻收尾，绝不要为了凑时长带进下一个问题或下一段开头；太长就在自然收束句处拆开。\n'
     '{long_rule}'
     '数量：这段字幕里挑 {count_lo}–{count_hi} 个，宁缺毋滥，片段之间不要重叠。\n'
-    '每个片段给出：start / end（起止行号，含 end 行，end 即最后保留行）、title（无论原文是什么语言都用中文写爆款标题，≤20 字，忠于原文、不夸张不编造）、'
-    'reason（中文推荐理由，15–30 字，点出最核心的亮点）、score（0.0–1.0，综合爆款潜力，0.7 以上才算值得发）。\n'
+    '每个片段给出：start / end（起止行号，含 end 行，end 即最后保留行）、title（无论原文是什么语言都用韩语/한국어 写爆款标题，≤30 字，忠于原文、不夸张不编造）、'
+    'reason（韩语/한국어 推荐理由，15–40 字，点出最核心的亮点）、score（0.0–1.0，综合爆款潜力，0.7 以上才算值得发）。\n'
     '只返回 JSON：{{"clips":[{{"start":0,"end":0,"title":"...","reason":"...","score":0.0}}]}}'
 )
 
@@ -286,7 +288,7 @@ PROMPT = (
 MINIMAL_PROMPT = (
     '从字幕行(行号|时间|文本)选 {count_lo}-{count_hi} 个片段（{min_sec}-{max_sec} 秒）。\n'
     '{long_rule}'
-    '只输出严格 JSON，不要其他文字：{{"clips":[{{"start":0,"end":10,"title":"中文标题","reason":"核心亮点","score":0.8}}]}}'
+    '只输出严格 JSON，不要其他文字：{{"clips":[{{"start":0,"end":10,"title":"한국어 제목","reason":"核心亮点","score":0.8}}]}}'
 )
 
 
@@ -369,8 +371,8 @@ def _parse(raw: Any, first: int, last: int, rows, profile: DurationProfile) -> l
                       'reason': str(item.get('reason') or '').strip()[:120], 'score': score})
     if items and not clips:
         raise ValueError('no valid clips in response')
-    if clips and _window_is_cjk(rows, first, last) and sum(bool(CJK.search(c['title'])) for c in clips) < len(clips) / 2:
-        raise ValueError('title 与 reason 必须用中文写')
+    if clips and _window_is_cjk(rows, first, last) and sum(bool(TITLE_LANG.search(c['title'])) for c in clips) < len(clips) / 2:
+        raise ValueError('title 与 reason 必须用韩语（한국어）写')
     return clips
 
 
@@ -530,7 +532,7 @@ def find_clips(srt_entries: list[dict[str, Any]], call, *, threshold: float, met
                     return None
                 # Retry with ultra-compact prompt so smaller local/relay models reliably emit valid JSON.
                 active_prompt = minimal_prompt
-                payload = {**payload, 'previous_error': '上一次返回不合格。请严格按格式、行号和中文标题要求重新返回。'}
+                payload = {**payload, 'previous_error': '上一次返回不合格。请严格按格式、行号和韩语（한국어）标题要求重新返回。'}
             except (JobDurationExceeded, JobStopped, ProjectDeleted, ServiceRestarted):
                 raise
             except Exception as error:

@@ -223,7 +223,7 @@ def _deterministic_srt_or_duration_drafts(
             s = round(idx * step, 2)
             e = round(min(duration, s + min(target_sec, step)), 2)
             if e - s >= 5.0:
-                spans.append((s, e, f'快速保底片段 {idx + 1}'))
+                spans.append((s, e, f'빠른 보완 클립 {idx + 1}'))
 
     drafts: list[dict] = []
     for idx, (s, e, title) in enumerate(spans, start=1):
@@ -274,7 +274,7 @@ def build_budget_rescue_drafts(
                     e = _parse_srt_seconds(str(clip.get('end_time') or ''))
                     if e - s < 2.0:
                         continue
-                    title = str(clip.get('generated_title') or clip.get('outline') or f'快速保底片段 {idx}').strip()
+                    title = str(clip.get('generated_title') or clip.get('outline') or f'빠른 보완 클립 {idx}').strip()
                     drafts.append({
                         'id': f'budget-rescue-{idx}-{uuid.uuid4().hex[:6]}',
                         'title': title,

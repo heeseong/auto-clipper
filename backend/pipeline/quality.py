@@ -69,14 +69,14 @@ class DurationProfile:
         """追加到 step1 / step2 提示词末尾，覆盖提示词里写死的时长规则。"""
         lo, hi = self.target_clip_sec
         n_lo, n_hi = self.topics_hint
-        total = f"{int(self.total_sec // 60)} 分 {int(self.total_sec % 60)} 秒"
+        total = f"{int(self.total_sec // 60)}분 {int(self.total_sec % 60)}초"
         return (
-            "\n\n---\n\n## 本次任务参数（优先级高于上文所有时长与数量规则）\n"
-            f"- 视频总时长：{total}（{self.tier} 类型）\n"
-            f"- 整条视频建议提取 {n_lo}–{n_hi} 个话题；话题之间不要重叠\n"
-            f"- 每个片段目标时长 {_fmt_dur(lo)}–{_fmt_dur(hi)}，最短不少于 {_fmt_dur(self.min_clip_sec)}，最长不超过 {_fmt_dur(self.max_clip_sec)}\n"
-            "- 上文中「至少 90 秒」「3–6 分钟」等具体数字一律以本节为准\n"
-            "- 起止时间必须落在字幕行的边界上，直接引用字幕行的时间戳，不要自行推算\n"
+            "\n\n---\n\n## 本次任务参数(이번 작업 매개변수) — 위의 모든 길이·개수 규칙보다 우선합니다\n"
+            f"- 영상 전체 길이: {total} ({self.tier} 유형)\n"
+            f"- 영상 전체에서 주제 {n_lo}~{n_hi}개 추출을 권장하며, 주제끼리 겹치지 않게 하세요\n"
+            f"- 구간별 목표 길이 {_fmt_dur(lo)}~{_fmt_dur(hi)}, 최소 {_fmt_dur(self.min_clip_sec)} 이상, 최대 {_fmt_dur(self.max_clip_sec)} 이하\n"
+            "- 위 본문의 「최소 90초」「3~6분」 같은 구체적인 숫자는 모두 이 절을 따릅니다\n"
+            "- 시작·끝 시간은 반드시 자막 줄 경계에 맞추고, 자막 줄의 타임스탬프를 그대로 인용하며 직접 계산하지 마세요\n"
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -89,10 +89,10 @@ class DurationProfile:
 def _fmt_dur(sec: float) -> str:
     sec = int(round(sec))
     if sec < 60:
-        return f"{sec} 秒"
+        return f"{sec}초"
     if sec % 60 == 0:
-        return f"{sec // 60} 分钟"
-    return f"{sec // 60} 分 {sec % 60} 秒"
+        return f"{sec // 60}분"
+    return f"{sec // 60}분 {sec % 60}초"
 
 
 def format_shorter_than(actual: float, minimum: float) -> str:
@@ -580,7 +580,7 @@ def align_scores(clips: Sequence[Dict[str, Any]], llm_results: Any,
         score = _to_score(r.get("final_score")) if r else None
         if score is None:
             c["final_score"] = default_score
-            c["recommend_reason"] = (r or {}).get("recommend_reason") or "未评分（自动兜底）"
+            c["recommend_reason"] = (r or {}).get("recommend_reason") or "미평가(자동 보완)"
             c["score_source"] = "fallback"
             stats["fallback"] += 1
         else:

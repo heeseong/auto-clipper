@@ -58,13 +58,13 @@ class ClusteringEngine:
         pre_clusters = self._pre_cluster_by_keywords(clips_for_clustering)
         
         # 构建完整的提示词
-        full_prompt = self.clustering_prompt + "\n\n以下是视频切片列表：\n"
+        full_prompt = self.clustering_prompt + "\n\n다음은 영상 클립 목록입니다:\n"
         for i, clip in enumerate(clips_for_clustering, 1):
-            full_prompt += f"{i}. 标题：{clip['title']}\n   摘要：{clip['summary']}\n   评分：{clip['score']:.2f}\n\n"
+            full_prompt += f"{i}. 제목: {clip['title']}\n   요약: {clip['summary']}\n   점수: {clip['score']:.2f}\n\n"
         
         # 添加预聚类结果作为参考
         if pre_clusters:
-            full_prompt += "\n\n基于关键词的预聚类结果（仅供参考）：\n"
+            full_prompt += "\n\n키워드 기반 사전 묶음 결과(참고용):\n"
             for theme, clip_ids in pre_clusters.items():
                 full_prompt += f"{theme}: {', '.join(clip_ids)}\n"
         
@@ -154,26 +154,26 @@ class ClusteringEngine:
         
         # 主题标题映射
         theme_titles = {
-            '投资理财': '投资理财启示',
-            '职场成长': '职场成长记', 
-            '社会观察': '社会观察笔记',
-            '文化差异': '文化差异趣谈',
-            '直播互动': '直播互动现场',
-            '情感关系': '情感与关系',
-            '健康生活': '健康生活方式',
-            '创作平台': '创作与平台生态'
+            '投资理财': '투자·재테크 인사이트',
+            '职场成长': '직장 성장기', 
+            '社会观察': '사회 관찰 노트',
+            '文化差异': '문화 차이 이야기',
+            '直播互动': '라이브 소통 현장',
+            '情感关系': '감정과 관계',
+            '健康生活': '건강한 생활 방식',
+            '创作平台': '창작과 플랫폼 생태계'
         }
         
         # 主题简介映射
         theme_summaries = {
-            '投资理财': '通过生活化案例分享投资理念，兼具实用与共鸣。',
-            '职场成长': '探讨职业发展、技能提升与职场心态变化。',
-            '社会观察': '理性点评社会现象与网络乱象，观点鲜明。',
-            '文化差异': '从饮食到语言，展现跨文化交流的趣味视角。',
-            '直播互动': '还原真实直播间互动场景，展现主播临场反应。',
-            '情感关系': '解析恋爱心理、社交困惑与情感共鸣话题。',
-            '健康生活': '分享运动、饮食、心理调适等健康管理经验。',
-            '创作平台': '剖析内容创作困境与平台机制，适合创作者参考。'
+            '投资理财': '생활 속 사례로 투자 철학을 나누는, 실용성과 공감을 갖춘 모음입니다.',
+            '职场成长': '커리어 발전, 역량 향상, 직장 마인드의 변화를 다룹니다.',
+            '社会观察': '사회 현상과 온라인 이슈를 이성적으로 짚는, 관점이 분명한 모음입니다.',
+            '文化差异': '음식부터 언어까지, 문화 간 교류의 흥미로운 시각을 보여 줍니다.',
+            '直播互动': '실제 라이브 방송의 소통 장면과 진행자의 순발력을 담았습니다.',
+            '情感关系': '연애 심리, 인간관계 고민, 공감되는 감정 이야기를 풀어냅니다.',
+            '健康生活': '운동, 식단, 마음 관리 등 건강 관리 경험을 나눕니다.',
+            '创作平台': '콘텐츠 창작의 고민과 플랫폼 구조를 분석한, 크리에이터를 위한 모음입니다.'
         }
         
         for theme, clip_ids in pre_clusters.items():
@@ -184,7 +184,7 @@ class ClusteringEngine:
             collections.append({
                 'id': str(collection_id),
                 'collection_title': theme_titles.get(theme, theme),
-                'collection_summary': theme_summaries.get(theme, f'{theme}相关精彩片段合集'),
+                'collection_summary': theme_summaries.get(theme, f'{theme} 관련 하이라이트 모음'),
                 'clip_ids': clip_ids
             })
             collection_id += 1
@@ -275,8 +275,8 @@ class ClusteringEngine:
         if len(high_score) >= 2:
             collections.append({
                 'id': '1',
-                'collection_title': '精选高分片段',
-                'collection_summary': '评分最高的精彩片段合集',
+                'collection_title': '고득점 하이라이트',
+                'collection_summary': '점수가 가장 높은 하이라이트 모음',
                 'clip_ids': [clip['id'] for clip in high_score[:self.max_clips]]
             })
         
@@ -284,8 +284,8 @@ class ClusteringEngine:
         if len(medium_score) >= 2:
             collections.append({
                 'id': '2',
-                'collection_title': '优质内容推荐',
-                'collection_summary': '精选优质内容片段',
+                'collection_title': '추천 콘텐츠',
+                'collection_summary': '엄선한 좋은 콘텐츠 구간',
                 'clip_ids': [clip['id'] for clip in medium_score[:self.max_clips]]
             })
         

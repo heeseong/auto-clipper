@@ -729,7 +729,7 @@ def _produce_selected(project_id, plan, *, restore_source=None):
                                 try:
                                     scenes_valid.append(Scene(
                                         id=str(sc.get('id') or uuid.uuid4().hex),
-                                        label=str(sc.get('label') or d.get('title') or '快速保底片段')[:120],
+                                        label=str(sc.get('label') or d.get('title') or '빠른 보완 클립')[:120],
                                         start=float(sc['start']),
                                         end=float(sc['end']),
                                         evidence=str(sc.get('evidence') or '')[:1000],

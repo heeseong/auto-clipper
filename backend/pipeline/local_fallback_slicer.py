@@ -53,7 +53,7 @@ def _clean_title(rows: list[dict[str, Any]], index: int) -> str:
             clause = re.split(r'[，,。！？?!;；]', cleaned)[0].strip()
             candidate = clause if len(clause) >= 4 else cleaned
             return candidate[:24]
-    return f'快速保底片段 {index}'
+    return f'빠른 보완 클립 {index}'
 
 
 def _probe_audio_rms_timeline(video_path: Path | str | None) -> list[tuple[float, float]]:

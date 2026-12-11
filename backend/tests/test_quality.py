@@ -23,8 +23,8 @@ def test_profile_short_video_does_not_use_podcast_minimums():
     assert p.max_clip_sec == 150
     assert p.topics_hint[1] <= 8
     hint = p.prompt_hint()
-    assert "本次任务参数" in hint and "5 分" in hint
-    assert "90 秒" in hint  # 明确覆盖旧规则
+    assert "本次任务参数" in hint and "5분" in hint
+    assert "90초" in hint  # 明确覆盖旧规则
     # 8 分钟及以上仍用原来的中/长档下限，不跟着短视频的 10 秒走。
     assert profile_for(8 * 60).tier == "medium" and profile_for(8 * 60).min_clip_sec == 45
     assert profile_for(30 * 60).tier == "long" and profile_for(30 * 60).min_clip_sec == 90
