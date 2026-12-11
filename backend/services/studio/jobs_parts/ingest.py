@@ -255,6 +255,13 @@ def _clean_auto_caption_srt(raw_text: str) -> str:
 
     if not kept:
         return ''
+    # Rolling captions overlap in time (each line stays up while the next one appears), so two
+    # cues would be burned on screen at once. End each cue where the next one starts.
+    for current, following in zip(kept, kept[1:]):
+        cur_start = _j._srt_ts_to_seconds(current[0])
+        next_start = _j._srt_ts_to_seconds(following[0])
+        if cur_start < next_start < _j._srt_ts_to_seconds(current[1]):
+            current[1] = following[0]
     out = []
     for idx, (start, end, cue_text, _last_line) in enumerate(kept, 1):
         out.append(f'{idx}\n{start} --> {end}\n{cue_text}\n')

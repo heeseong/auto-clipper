@@ -850,8 +850,11 @@ def _caption_mask(project_id, strategy_id, *, requested_language=None):
     band, language = generation.get('burned_caption_band'), generation.get('burned_caption_language')
     if not (generation.get('source_has_burned_subtitles') and band and language and language != 'en'):
         return None
+    from backend.services.studio.languages import default_output_language
     norm_req = normalize_language(requested_language)
-    target_audience = norm_req if norm_req else platform_strategy(strategy_id).audience_language
+    # The fork-wide default output language (Korean) decides the target when the user picked none,
+    # so Korean burned captions stay visible instead of being blurred for a platform's English audience.
+    target_audience = norm_req or default_output_language() or platform_strategy(strategy_id).audience_language
     return list(band) if target_audience == 'en' else None
 
 
