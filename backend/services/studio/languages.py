@@ -378,6 +378,20 @@ def prompt_language_label(code: str | None) -> str:
     return f'{spec.prompt_name} ({spec.native_name})'
 
 
+def audience_text_language_rule(requested_language: str | None = None) -> str:
+    """Prompt sentence pinning the language of viewer-facing text (titles, labels, hooks).
+
+    An explicit choice wins; otherwise the fork-wide default (Korean). Empty when neither is set,
+    so prompts keep their upstream behaviour.
+    """
+    req = normalize_language(requested_language)
+    code = req or default_output_language()
+    if not code:
+        return ''
+    return (f'所有面向观众的文字（label、title、hook、标题、开头文字）必须用 {prompt_language_label(code)} 书写，'
+            '不要用中文或原片之外的其他语言；JSON 键名保持不变。')
+
+
 def output_languages_catalog() -> list[dict[str, Any]]:
     """Payload for `GET /api/v1/studio/capabilities` (`output_languages`)."""
     return [

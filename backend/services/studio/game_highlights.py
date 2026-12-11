@@ -23,6 +23,11 @@ from backend.utils.ffmpeg_utils import get_ffmpeg_path
 logger = logging.getLogger(__name__)
 
 
+def _audience_rule() -> str:
+    from backend.services.studio.languages import audience_text_language_rule
+    return audience_text_language_rule()
+
+
 def _as_int(value) -> int | None:
     """Coerce integer-like model values (`4`, `4.0`, `'4'`) while rejecting booleans."""
     if isinstance(value, bool) or value is None:
@@ -248,7 +253,7 @@ def verify_reaction(video, at, duration, target):
         '若只是闲聊、已经静止的结算或同一动作的重复画面，返回 {"events":[]}。'
         '确认动作与结果有关联时只返回一项 {"events":[{"action":操作时间秒,"reaction":反馈时间秒,'
         '"label":"简短标题","evidence":"指出哪个时间画面发生何种变化"}]}。使用提供的原片绝对时间。'
-    )
+    ) + _audience_rule()
     with tempfile.TemporaryDirectory(prefix="ac-game-reaction-") as tmp:
         answer = intelligence.vision_call_at(
             "refine",
@@ -1098,7 +1103,7 @@ def subtitle_drafts(video, prefs, duration, instruction="", *, auto_frame_review
         "match_win只限确实拿下全局胜利；普通前十、猜测、暂时领先均不算。quote逐字引用本段内的直接证据。"
         "为可能的整局胜利保留提名名额，即使比分只能留待画面复核。"
         '返回 {"events":[{"action":秒,"reaction":秒,"retelling":布尔值,"score":0到100整数,"outcome":"分类","quote":"原话","label":"标题"}]}。'
-    )
+    ) + _audience_rule()
     if auto_frame_review:
         prompt += (" 可额外提名第4个有实据的不同事件。优先注意短时间内连续击败、脱险、"
                    "长连击以及整局结算；前后相邻两句可能分别描述第一次及第二次击败。")

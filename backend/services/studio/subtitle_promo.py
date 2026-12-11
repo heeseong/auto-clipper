@@ -22,6 +22,11 @@ class PromoResponse(BaseModel):
     drafts: list[PromoChoice] = Field(min_length=1, max_length=3)
 
 
+def _audience_rule(language):
+    from backend.services.studio.languages import audience_text_language_rule
+    return audience_text_language_rule(language)
+
+
 def make_promos(project_id, clips, preferences, source_duration, instruction=''):
     candidates = make_highlights(clips, preferences, source_duration)
     entries = _load_srt_entries(project_id)
@@ -42,7 +47,8 @@ def make_promos(project_id, clips, preferences, source_duration, instruction='')
         '返回 {"drafts":[{"candidate":0,"title":"标题","hook":"简短开头文字"}]}。'
         'candidate只能选择输入编号；尽量选择不同主题，不为数量重复同一片段。'
         '标题和开头必须有字幕事实依据，不虚构玩法、价格、承诺、胜负或投放效果。'
-        '这些是待人工复核的推广草稿，不是已验证广告。不得改变镜头起止范围。',
+        '这些是待人工复核的推广草稿，不是已验证广告。不得改变镜头起止范围。'
+        + _audience_rule(preferences.language),
         {'candidates': evidence, 'language': preferences.language, 'instruction': instruction[:1000]})
     try:
         response = PromoResponse.model_validate(answer)

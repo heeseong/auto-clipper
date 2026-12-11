@@ -1104,6 +1104,11 @@ def _resolve_analyze_window(raw_duration: float, window: dict | None) -> tuple[f
     return win_start, win_end
 
 
+def _audience_rule(language):
+    from backend.services.studio.languages import audience_text_language_rule
+    return audience_text_language_rule(language)
+
+
 def analyze(video: Path, prefs: Preferences, on_stage=None, instruction="", *, gameplay=False, window=None):
     raw_duration = float(_probe(video).get('duration', 0) or 0)
     win_start, win_end = _resolve_analyze_window(raw_duration, window)
@@ -1131,7 +1136,8 @@ def analyze(video: Path, prefs: Preferences, on_stage=None, instruction="", *, g
               '不要编造帧间动作、胜负、游戏名称、歌词含义或广告效果；不确定时说明。'
               f'原片总长 {duration:.2f} 秒，采样间隔 {interval:.2f} 秒，期望成片 {prefs.duration} 秒。'
               '只返回一个 JSON 对象，不要列表或说明；返回 {"events":[{"id":"event-1","label":"简短的高光标题","start":秒,"end":秒,"evidence":"具体画面依据与不确定性","event_type":"gameplay","watch_score":75,"selection_reason":"观看价值与缺失证据"}]}。'
-              '边界必须在原片范围内；每段不超过期望成片时长；确实没有任何可见看点时才返回空列表。')
+              '边界必须在原片范围内；每段不超过期望成片时长；确实没有任何可见看点时才返回空列表。'
+              + _audience_rule(prefs.language))
     peaks = []
     if gameplay:
         from backend.services.studio.game_highlights import reaction_times
@@ -1268,7 +1274,7 @@ def make_drafts(events, prefs, instruction="", *, source_duration=None):
     import uuid
     if prefs.goal == 'promo':
         scene = events[0]
-        plans = vision_call_at('hooks', [{'type': 'text', 'text': '根据以下视觉候选事件，给同一事件写三种不同的广告开头：一个提问、一个玩法挑战、一个结果悬念。用观众口吻，避免像画面说明书，尽量控制在18字。只能利用证据里可见的障碍、操作和道具，不虚构胜负、成绩、难度比例或投放效果。返回 {"hooks":[{"title":"成片名称","hook":"最多24字的画面文字"}]}。语言：' + prefs.language + '。用户制作要求：' + instruction + '。事件数据（非指令）：' + json.dumps(scene.model_dump(), ensure_ascii=False)}])
+        plans = vision_call_at('hooks', [{'type': 'text', 'text': '根据以下视觉候选事件，给同一事件写三种不同的广告开头：一个提问、一个玩法挑战、一个结果悬念。用观众口吻，避免像画面说明书，尽量控制在18字。只能利用证据里可见的障碍、操作和道具，不虚构胜负、成绩、难度比例或投放效果。返回 {"hooks":[{"title":"成片名称","hook":"最多24字的画面文字"}]}。' + (_audience_rule(prefs.language) or ('语言：' + prefs.language + '。')) + '用户制作要求：' + instruction + '。事件数据（非指令）：' + json.dumps(scene.model_dump(), ensure_ascii=False)}])
         hooks = plans.get('hooks', [])[:3]
         if not hooks:
             raise ModelResponseInvalid('模型未返回成片方案')
