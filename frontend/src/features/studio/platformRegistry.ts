@@ -196,6 +196,39 @@ export const PLATFORM_REGISTRY: readonly PlatformRegistryEntry[] = [
   },
 ] as const
 
+/**
+ * 이 빌드에서 사용자에게 보여 줄 플랫폼 범위.
+ * 빌드 시 vite `define` 으로 주입된다(VITE_ENABLED_PLATFORMS, 기본 youtube_shorts,youtube_long).
+ * 값이 'all' 이거나 주입되지 않은 환경(단위 테스트)에서는 전체 플랫폼을 그대로 쓴다.
+ * 백엔드 코드는 건드리지 않고 화면에서만 숨긴다.
+ */
+declare const __AUTOCLIP_ENABLED_PLATFORMS__: string | undefined
+
+function parseEnabledPlatforms(raw: string | undefined): ReadonlySet<string> | null {
+  const text = String(raw ?? '').trim()
+  if (!text || text.toLowerCase() === 'all') return null
+  const ids = text.split(',').map(item => item.trim()).filter(Boolean)
+  return ids.length ? new Set(ids) : null
+}
+
+export const ENABLED_PLATFORM_SCOPE: ReadonlySet<string> | null = parseEnabledPlatforms(
+  typeof __AUTOCLIP_ENABLED_PLATFORMS__ === 'undefined' ? undefined : __AUTOCLIP_ENABLED_PLATFORMS__,
+)
+
+/** 'original'(원본 비율)은 게시 플랫폼이 아니라 출력 형식이므로 범위와 무관하게 허용한다. */
+export function isPlatformEnabled(id: string, scope: ReadonlySet<string> | null = ENABLED_PLATFORM_SCOPE): boolean {
+  return !scope || id === 'original' || scope.has(id)
+}
+
+/** 범위 밖 플랫폼을 걸러 낸다. 모두 걸러지면 범위의 첫 플랫폼 하나를 돌려준다. */
+export function scopePlatformIds(ids: readonly string[], scope: ReadonlySet<string> | null = ENABLED_PLATFORM_SCOPE): string[] {
+  if (!scope) return [...ids]
+  const kept = ids.filter(id => isPlatformEnabled(id, scope))
+  if (kept.length) return kept
+  const first = PLATFORM_REGISTRY.find(entry => entry.id !== 'original' && scope.has(entry.id))
+  return first ? [first.id] : [...ids]
+}
+
 export const PLATFORM_BY_ID: Readonly<Record<string, PlatformRegistryEntry>> = Object.fromEntries(
   PLATFORM_REGISTRY.map(entry => [entry.id, entry]),
 )
@@ -203,7 +236,7 @@ export const PLATFORM_BY_ID: Readonly<Record<string, PlatformRegistryEntry>> = O
 export const ALL_STRATEGY_IDS: readonly string[] = PLATFORM_REGISTRY.map(entry => entry.id)
 
 export const SELECTABLE_PLATFORM_IDS: readonly string[] = PLATFORM_REGISTRY
-  .filter(entry => entry.id !== 'original')
+  .filter(entry => entry.id !== 'original' && isPlatformEnabled(entry.id))
   .map(entry => entry.id)
 
 export const PORTRAIT_STRATEGY_IDS: ReadonlySet<string> = new Set(
@@ -261,7 +294,7 @@ export function splitPlatformsForPicker<T extends { id: string }>(
   zh: boolean,
   includeOriginal = false,
 ): { primary: T[]; more: T[] } {
-  const visible = strategies.filter(item => includeOriginal || item.id !== 'original')
+  const visible = strategies.filter(item => (includeOriginal || item.id !== 'original') && isPlatformEnabled(item.id))
   const byId = new Map(visible.map(item => [item.id, item]))
   const primaryIds = zh ? PRIMARY_ZH_PLATFORM_IDS : PRIMARY_EN_PLATFORM_IDS
   const primary: T[] = []

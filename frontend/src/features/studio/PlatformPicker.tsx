@@ -9,6 +9,7 @@ import { platformLabel } from './platformLabel'
 import {
   PLATFORM_STRATEGIES_FALLBACK,
   isZhLocale,
+  scopePlatformIds,
   splitPlatformsForPicker,
 } from './platformRegistry'
 import type { PlatformStrategySummary } from './types'
@@ -72,6 +73,13 @@ export default function PlatformPicker({
     const off = onConnectorsChanged(loadConnectors)
     return () => { active = false; off() }
   }, [showConnectors])
+
+  // 이전에 저장된 선택(예: 抖音)이 이 빌드의 플랫폼 범위 밖이면 범위 안의 플랫폼으로 바꾼다.
+  useEffect(() => {
+    if (disabled || !value.length) return
+    const scoped = scopePlatformIds(value)
+    if (scoped.length !== value.length || scoped.some((id, index) => id !== value[index])) onChange(scoped)
+  }, [disabled, value, onChange])
 
   const zh = isZhLocale(i18n?.language)
   const { primary, more } = useMemo(

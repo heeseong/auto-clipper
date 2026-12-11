@@ -1,4 +1,4 @@
-import { SELECTABLE_PLATFORM_IDS } from './platformRegistry'
+import { SELECTABLE_PLATFORM_IDS, scopePlatformIds } from './platformRegistry'
 
 /** Last chosen publish targets. Stored only on this computer; nothing here is sent as text. */
 
@@ -85,8 +85,8 @@ export function markFirstSuccess(at: string = new Date().toISOString(), box: Sto
  */
 export function platformsForLocale(locale: string, successHistory: boolean = hasSuccessHistory()): string[] {
   const zh = locale.toLowerCase().startsWith('zh')
-  if (!successHistory) return zh ? ['douyin'] : ['tiktok']
-  return zh ? ['xiaohongshu', 'douyin'] : ['tiktok']
+  if (!successHistory) return scopePlatformIds(zh ? ['douyin'] : ['tiktok'])
+  return scopePlatformIds(zh ? ['xiaohongshu', 'douyin'] : ['tiktok'])
 }
 
 export function resolvePlatforms(
@@ -95,7 +95,7 @@ export function resolvePlatforms(
   remembered: string[] | null = readRememberedPlatforms(),
   successHistory: boolean = hasSuccessHistory(),
 ): { platforms: string[]; source: PlatformSource } {
-  if (!enabled) return { platforms: ['douyin'], source: 'user' }
+  if (!enabled) return { platforms: scopePlatformIds(['douyin']), source: 'user' }
   if (remembered?.length) return { platforms: knownPlatforms(remembered), source: 'remembered' }
   return { platforms: platformsForLocale(locale, successHistory), source: 'locale' }
 }
@@ -108,13 +108,13 @@ export function samePlatforms(left: string[], right: string[]): boolean {
 export function suggestAnotherPlatform(locale: string, already: string[] = []): string {
   const have = new Set(knownPlatforms(already))
   const zh = locale.toLowerCase().startsWith('zh')
-  const order = zh
-    ? ['xiaohongshu', 'douyin', 'bilibili', 'youtube_shorts']
-    : ['youtube_shorts', 'tiktok', 'instagram_reels', 'youtube_long']
+  const order = scopePlatformIds(zh
+    ? ['xiaohongshu', 'douyin', 'bilibili', 'youtube_shorts', 'youtube_long']
+    : ['youtube_shorts', 'tiktok', 'instagram_reels', 'youtube_long'])
   for (const id of order) {
     if (!have.has(id)) return id
   }
-  return zh ? 'xiaohongshu' : 'youtube_shorts'
+  return scopePlatformIds([zh ? 'xiaohongshu' : 'youtube_shorts'])[0]
 }
 
 export type ReuseImport = {
