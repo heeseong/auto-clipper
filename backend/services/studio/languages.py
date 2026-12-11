@@ -8,6 +8,7 @@ Adding a new production language requires adding one declarative `LanguageSpec` 
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Literal, Sequence
@@ -394,6 +395,14 @@ def output_languages_catalog() -> list[dict[str, Any]]:
     ]
 
 
+def default_output_language() -> str | None:
+    """Fork-wide output language used when the user did not pick one (env AUTOCLIP_OUTPUT_LANGUAGE, default 'ko')."""
+    raw = os.environ.get('AUTOCLIP_OUTPUT_LANGUAGE', 'ko').strip()
+    if not raw or raw.lower() == 'source':
+        return None
+    return normalize_language(raw)
+
+
 def resolve_output_language(
     requested_language: str | None = None,
     source_language: str | None = None,
@@ -422,6 +431,13 @@ def resolve_output_language(
     req = normalize_language(requested_language, allow_source=True)
     if req and req != 'source':
         return req
+
+    # 이 포크의 기본값: 사용자가 언어를 따로 고르지 않으면(원래 언어 포함) 모든 플랫폼에서
+    # 자막·제목·게시 문구를 한국어로 만든다. AUTOCLIP_OUTPUT_LANGUAGE로 바꿀 수 있고,
+    # 'source'나 빈 값이면 원작의 플랫폼·원어 기준 정책으로 돌아간다.
+    forced = default_output_language()
+    if forced:
+        return forced
 
     plat = normalize_language(platform_default_language)
     if plat == 'zh' and force_platform_default_zh:

@@ -25,6 +25,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path(_TEST_DB_DIR) / 'autocli
 os.environ.setdefault("AUTOCLIP_DIAGNOSTICS_SYNC", "1")
 # Keep ASR catalog offline by default in unit tests unless a test explicitly enables remote fetch.
 os.environ.setdefault("AUTOCLIP_ASR_CATALOG_DISABLE_REMOTE", "1")
+# 원작의 언어 정책을 검증하는 기존 테스트를 위해 한국어 고정 기본값을 끈다(test_korean_output_default 참고).
+os.environ.setdefault("AUTOCLIP_OUTPUT_LANGUAGE", "source")
 
 
 def pytest_configure(config):
