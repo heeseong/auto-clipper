@@ -183,6 +183,7 @@ export async function importLocalTemplateArchive(file: File): Promise<{ installe
 export type CloneBlueprint = {
   name_zh: string
   name_en: string
+  name_ko?: string
   desc_zh: string
   desc_en: string
   accent_color: string
@@ -194,6 +195,12 @@ export type CloneBlueprint = {
   depth_enabled: boolean
   grain_enabled: boolean
   category: string
+}
+
+/** 복제 창의 이름 입력칸 기본값. 한국어 화면이면 한국어 이름을 먼저 쓴다. */
+export function cloneDisplayName(bp: Pick<CloneBlueprint, 'name_zh' | 'name_ko'>, locale: string): string {
+  if ((locale || '').toLowerCase().startsWith('ko') && bp.name_ko) return bp.name_ko
+  return bp.name_zh || ''
 }
 
 export type CloneJobState = {

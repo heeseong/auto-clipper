@@ -16,7 +16,7 @@ import { useEditingStyleRecommendation } from './useEditingStyleRecommendation'
 type Trigger = 'hover' | 'focus' | 'keyboard' | 'button' | 'select'
 
 export default function EditingStylePicker({
-  value, disabled, onChange, sourceKey, url, file, hideLegend = false,
+  value, disabled, onChange, sourceKey, url, file, hideLegend = false, openCloneSignal = 0,
 }: {
   value: string | undefined
   disabled?: boolean
@@ -25,6 +25,7 @@ export default function EditingStylePicker({
   url?: string
   file?: File | null
   hideLegend?: boolean
+  openCloneSignal?: number
 }) {
   const clonerEnabled = useFlag('studio_template_cloner_v1') === true
   const [hover, setHover] = useState<EditingStyle | null>(null)
@@ -50,6 +51,14 @@ export default function EditingStylePicker({
   const catalog = useEditingStyleCatalog({ disabled, sourceKey, selected, onChoose: choose })
   const { installedIds, itemById, visibleAll, categories, activeCategory, setActiveCategory, locale, remote } = catalog
   const index = installedIds.indexOf(selected)
+
+  const openClone = catalog.openCloneModal
+  const handledCloneSignal = useRef(0)
+  useEffect(() => {
+    if (!clonerEnabled || !openCloneSignal || openCloneSignal === handledCloneSignal.current) return
+    handledCloneSignal.current = openCloneSignal
+    openClone()
+  }, [clonerEnabled, openCloneSignal, openClone])
 
   useEffect(() => {
     if (lastIndex.current === null) { lastIndex.current = index; return }

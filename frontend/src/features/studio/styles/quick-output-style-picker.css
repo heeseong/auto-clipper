@@ -566,3 +566,57 @@
   }
 }
 
+
+/* '내 스타일 전용' 선택 화면 (OwnStylePicker) */
+.studio-own-style {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.studio-own-style .studio-template-option {
+  width: 100%;
+}
+
+.studio-own-style-poster {
+  aspect-ratio: 9 / 16;
+  background: var(--ac-thumb, var(--ac-line));
+  border-radius: 6px;
+  margin-bottom: 6px;
+  max-height: 160px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.studio-own-style-remove {
+  align-self: flex-end;
+  background: none;
+  border: 0;
+  color: var(--ac-sub);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.studio-own-style-remove:hover:not(:disabled) {
+  color: var(--ac-ink);
+}
+
+.studio-own-style-create {
+  background: var(--ac-card);
+  border: 1px dashed var(--ac-line);
+  border-radius: 10px;
+  color: var(--ac-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  width: 100%;
+}
+
+.studio-own-style-create:hover:not(:disabled) {
+  border-color: var(--ac-sub);
+}

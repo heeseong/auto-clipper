@@ -152,6 +152,12 @@ function portraitStyleDisplayName(portraitStyle: string | undefined): string {
 
 const YOUTUBE_LONG_MIN_SEC = 180
 
+// '내 스타일 전용' 모드(vite define, editingStyle.ts 의 OWN_STYLES_ONLY 와 같은 값).
+// 켜져 있으면 기본 제공 스타일 선택 버튼을 숨기고 '내 스타일' 버튼만 둔다.
+declare const __AUTOCLIP_OWN_STYLES_ONLY__: string | undefined
+const OWN_STYLES_ONLY_UI = typeof __AUTOCLIP_OWN_STYLES_ONLY__ !== 'undefined'
+  && !['', '0', 'false', 'off'].includes(String(__AUTOCLIP_OWN_STYLES_ONLY__).trim().toLowerCase())
+
 function longFormNotice(durationSec: number | null, platforms: string[]) {
   const others = platforms.some(platform => platform !== 'youtube_long')
   if (durationSec != null && durationSec < YOUTUBE_LONG_MIN_SEC) {
@@ -238,6 +244,7 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked,
   const [options, setOptions] = useState<ImportOptions>(restored?.options || {...defaultImportOptions})
   const templatesOn = useFlag('pkg_templates_v1') === true
   const visualOn = useFlag('pkg_template_picker_visual') === true
+  const clonerOn = useFlag('studio_template_cloner_v1') === true
   const [browser, setBrowser] = useState(restored?.browser || '')
   const [cookieAssistLocal, setCookieAssistLocal] = useState(false)
   const assist = cookieAssistLocal || cookieAssistFromLocation(
@@ -841,6 +848,8 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked,
   const [remoteQueue, setRemoteQueue] = useState<DurableImportQueue | null>(null)
   const [remoteQueueRevision, setRemoteQueueRevision] = useState(0)
   const [styleOpen, setStyleOpen] = useState(false)
+  // 시작 화면의 '내 스타일 만들기' 버튼: 스타일 창을 열고 곧바로 샘플 영상 복제 창을 띄운다.
+  const [cloneSignal, setCloneSignal] = useState(0)
   useEffect(() => {
     if (!readiness?.persistent_batch_import) return
     let active = true
@@ -1484,7 +1493,7 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked,
             <span className="ac-launcher-caret" aria-hidden="true"><Icon.ChevronDown size={14} /></span>
           </button>
 
-          {portraitChosen && (
+          {portraitChosen && !OWN_STYLES_ONLY_UI && (
             <button
               type="button"
               className="ac-launcher-pill"
@@ -1496,6 +1505,19 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked,
             >
               <span>{stylePillText}</span>
               <span className="ac-launcher-caret" aria-hidden="true"><Icon.ChevronDown size={14} /></span>
+            </button>
+          )}
+
+          {portraitChosen && templatesOn && visualOn && clonerOn && (
+            <button
+              type="button"
+              className="ac-launcher-pill"
+              data-testid="launcher-clone-pill"
+              aria-haspopup="dialog"
+              disabled={busy}
+              onClick={() => { setStyleOpen(true); setCloneSignal(prev => prev + 1) }}
+            >
+              <span>{t('editing_style.clone.btn')}</span>
             </button>
           )}
 
@@ -1577,6 +1599,7 @@ export default function CreativeImport({ onImported, blocked = false, onBlocked,
           file={file}
           sourceKind={effectiveSource === 'file' ? (file ? 'file' : 'none') : (url.trim() ? 'link' : 'none')}
           hideLegend
+          openCloneSignal={cloneSignal}
           onChange={(html_template: HtmlTemplateChoice) => setOptions({ ...options, html_template })}
         />
       )}

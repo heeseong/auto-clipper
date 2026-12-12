@@ -28,6 +28,7 @@ function load() {
       if (id === '../../analytics/workflow') return { telemetryId: () => 't-abc123def456' }
       if (id === './editingStyle') return styleExports
       if (id === './EditingStylePicker') return { default: () => null }
+      if (id === './OwnStylePicker') return { default: () => null }
       if (id === './templateCatalogClient') return {
         resolveLocalizedCopy: (copy, _locale, fallback) => copy?.zh || copy?.en || fallback,
         useTemplateCatalog: () => {

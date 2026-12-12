@@ -44,6 +44,8 @@ export default defineConfig(({ mode, command }) => {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
       // 화면에 보일 플랫폼 범위. 'all' 이면 원본처럼 전체 표시.
       __AUTOCLIP_ENABLED_PLATFORMS__: JSON.stringify(env.VITE_ENABLED_PLATFORMS ?? 'youtube_shorts,youtube_long'),
+      // '내 스타일 전용' 모드. 0/false 면 원래처럼 기본 제공 스타일과 자동 추천을 보여 준다.
+      __AUTOCLIP_OWN_STYLES_ONLY__: JSON.stringify(env.VITE_OWN_STYLES_ONLY ?? '1'),
     },
     base: isProduction ? './' : '/', // 生产环境使用相对路径
     optimizeDeps: {

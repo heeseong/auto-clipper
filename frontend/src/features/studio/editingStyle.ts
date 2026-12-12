@@ -34,7 +34,56 @@ const EMPTY_SIGNALS: StyleSignals = {
   scene: 'unknown', people: 'unknown', pace: 'unknown', captions: 'unknown', duration_bucket: 'unknown',
 }
 
+/**
+ * '내 스타일 전용' 모드. 빌드 시 vite `define` 으로 주입된다(VITE_OWN_STYLES_ONLY, 기본 켜짐).
+ * 켜져 있으면 기본 제공 스타일과 자동 추천을 쓰지 않고, 샘플 영상으로 만든 내 스타일만 쓴다.
+ * 내 스타일을 고르지 않았으면 기본 스타일(classic, 자막만)로 만든다.
+ * 주입되지 않은 환경(단위 테스트)에서는 원래 동작을 유지한다.
+ * 이 파일은 테스트에서 단독으로 불러오므로 다른 모듈을 import 하지 않는다.
+ */
+declare const __AUTOCLIP_OWN_STYLES_ONLY__: string | undefined
+
+export const OWN_STYLES_ONLY: boolean = (() => {
+  if (typeof __AUTOCLIP_OWN_STYLES_ONLY__ === 'undefined') return false
+  return !['', '0', 'false', 'off'].includes(String(__AUTOCLIP_OWN_STYLES_ONLY__).trim().toLowerCase())
+})()
+
+export const OWN_STYLE_FALLBACK: BuiltinTemplateChoice = 'classic'
+const ACTIVE_OWN_STYLE_KEY = 'autoclip.own_style.active.v1'
+
+/** 마지막으로 고른 내 스타일 id. 없으면 null. */
+export function readActiveOwnStyle(): string | null {
+  try {
+    if (typeof localStorage === 'undefined') return null
+    const raw = localStorage.getItem(ACTIVE_OWN_STYLE_KEY)
+    return raw && TEMPLATE_SLUG_RE.test(raw) && !isBuiltinTemplate(raw) ? raw : null
+  } catch {
+    return null
+  }
+}
+
+export function writeActiveOwnStyle(id: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    if (id && TEMPLATE_SLUG_RE.test(id) && !isBuiltinTemplate(id)) localStorage.setItem(ACTIVE_OWN_STYLE_KEY, id)
+    else localStorage.removeItem(ACTIVE_OWN_STYLE_KEY)
+  } catch { /* 기억은 선택 사항 */ }
+}
+
+/** 샘플 영상으로 복제해 만든 스타일인지. */
+export function isOwnStyleItem(item: { source?: string; tags?: string[] }): boolean {
+  return item.source === 'installed' && Array.isArray(item.tags) && item.tags.includes('cloned')
+}
+
+/** 내 스타일 전용 모드에서 실제로 쓸 스타일: 고른 내 스타일 → 마지막 내 스타일 → 기본 스타일. */
+export function ownStyleTemplate(value: string | undefined): HtmlTemplateChoice {
+  if (value === OWN_STYLE_FALLBACK) return OWN_STYLE_FALLBACK
+  if (value && !isBuiltinTemplate(value) && TEMPLATE_SLUG_RE.test(value)) return value
+  return readActiveOwnStyle() || OWN_STYLE_FALLBACK
+}
+
 export function chosenTemplate(value: string | undefined): HtmlTemplateChoice {
+  if (OWN_STYLES_ONLY) return ownStyleTemplate(value)
   return value && isValidTemplateChoice(value) ? value : DEFAULT_HTML_TEMPLATE
 }
 
@@ -42,6 +91,7 @@ export function chosenTemplate(value: string | undefined): HtmlTemplateChoice {
 export function templateImportFields(enabled: boolean, value: string | undefined, recommended?: string | null): { html_template?: HtmlTemplateChoice; recommended_template?: HtmlTemplateChoice } {
   if (!enabled) return {}
   const html_template = chosenTemplate(value)
+  if (OWN_STYLES_ONLY) return { html_template }
   const recommended_template = recommended === 'editorial' || recommended === 'street' || recommended === 'classic' ? recommended : undefined
   // Recommendation stays on the three scored styles. Additional templates are explicit choices.
   return recommended_template ? { html_template, recommended_template } : { html_template }

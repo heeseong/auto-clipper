@@ -49,6 +49,8 @@ class StyleBlueprint(BaseModel):
     name_en: str = Field(default='Custom Vibe', min_length=1, max_length=28)
     desc_zh: str = Field(default='从参考视频克隆的自定义模板', max_length=120)
     desc_en: str = Field(default='Custom style cloned from reference video', max_length=120)
+    name_ko: str = Field(default='내 스타일', min_length=1, max_length=24)
+    desc_ko: str = Field(default='샘플 영상에서 복제한 스타일', max_length=120)
     accent_color: str = '#FFE548'
     text_color: str = '#FFFFFF'
     caption_motion: Literal['karaoke_pill', 'spring_pop', 'blur_in', 'kinetic_slam', 'serif_focus'] = 'karaoke_pill'
@@ -244,6 +246,8 @@ Analyze the reference frames (or user description) and return ONLY a compact JSO
   "name_en": "1-2 word iconic English name (e.g. Neon Depth, Crimson Drop)",
   "desc_zh": "1 concise Chinese sentence describing the look",
   "desc_en": "1 concise English sentence describing the look",
+  "name_ko": "2-8 Korean (Hangul) chars evocative style name (e.g. 네온 질주, 붉은 정지)",
+  "desc_ko": "1 concise Korean sentence describing the look",
   "accent_color": "#RRGGBB primary highlight hex",
   "text_color": "#FFFFFF or #RRGGBB caption text hex",
   "caption_motion": "karaoke_pill | spring_pop | blur_in | kinetic_slam | serif_focus",
@@ -461,7 +465,7 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
     spec_dict: dict[str, Any] = {
         'id': template_id,
         'version': 2,
-        'name': {'zh': bp.name_zh, 'en': bp.name_en},
+        'name': {'zh': bp.name_zh, 'en': bp.name_en, 'locales': {'ko': bp.name_ko}},
         'fit': {'formats': {'vlog': 1.0, 'sit_down_interview': 0.95, 'podcast_studio': 0.9}, 'needs_face': True},
         'canvas': {'aspects': ['portrait'], 'overlay_px': [1080, 1920], 'fps': 30},
         'base': {
@@ -496,7 +500,7 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
             'keep_punctuation': True,
         },
         'meta': {
-            'desc': {'zh': bp.desc_zh, 'en': bp.desc_en},
+            'desc': {'zh': bp.desc_zh, 'en': bp.desc_en, 'locales': {'ko': bp.desc_ko}},
             'tags': ['custom', 'cloned', *(['depth', '3d'] if bp.depth_enabled else [])],
             'category': bp.category,
             'order': 10,
@@ -519,9 +523,9 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
     )
 
     font_css = {
-        'sans': "'PingFang SC', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif",
-        'serif': "'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
-        'condensed': "'Impact', 'PingFang SC', 'Noto Sans SC', sans-serif",
+        'sans': "'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'PingFang SC', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif",
+        'serif': "'Noto Serif KR', 'Nanum Myeongjo', 'Batang', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif",
+        'condensed': "'Impact', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', 'PingFang SC', 'Noto Sans SC', sans-serif",
     }[bp.font_style]
 
     (dest_dir / 'style.css').write_text(
@@ -554,6 +558,18 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
   var mctx = document.createElement('canvas').getContext('2d');
   var esc = window.ACTemplate.esc;
   var M = window.ACMotion;
+
+  // 한국어·영어처럼 띄어쓰기가 있는 언어는 단어 단위로 나누고 공백으로 잇는다.
+  function isSpacedLang(lang, chunks) {{
+    if (lang === 'en' || lang === 'ko') return true;
+    return /[\\uac00-\\ud7a3]/.test((chunks || []).join(''));
+  }}
+  function spacedChunks(chunks, lang) {{
+    if (chunks.length === 1 && isSpacedLang(lang, chunks) && chunks[0].indexOf(' ') >= 0) {{
+      return chunks[0].split(/\\s+/).filter(Boolean);
+    }}
+    return chunks;
+  }}
 
   function measureW(text, sz, weight) {{
     mctx.font = (weight || 800) + ' ' + sz + 'px ' + CFG.fontFamily;
@@ -600,7 +616,7 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
 
     // Lower face-safe kinetic caption (y=1470)
     var moment = window.ACTemplate.momentAt(state, t);
-    var chunks = M.chunkCaption(moment, lang, 4);
+    var chunks = spacedChunks(M.chunkCaption(moment, lang, 4), lang);
     var capDigest = 'IDLE';
     if (chunks.length) {{
       var mStart = (moment.t0 != null ? moment.t0 : moment.start) || 0;
@@ -608,7 +624,7 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
       var age = Math.max(0, t - mStart);
       var prog = M.clamp01(age / Math.max(0.2, mEnd - mStart));
       var activeIdx = M.staggerIndex(chunks.length, prog);
-      var sep = lang === 'en' ? ' ' : '';
+      var sep = isSpacedLang(lang, chunks) ? ' ' : '';
       var full = chunks.join(sep);
       capDigest = full + '_' + activeIdx + '_' + accent + '_' + scaleKey;
 
@@ -671,6 +687,9 @@ def synthesize_template_dir(template_id: str, bp: StyleBlueprint, dest_dir: Path
     var moment = window.ACTemplate.momentAt(state, t);
     var lang = state.audience_language || 'zh';
     var chunks = M.chunkCaption(moment, lang, 4);
+    if (chunks.length === 1 && (lang === 'ko' || /[\\uac00-\\ud7a3]/.test(chunks[0])) && chunks[0].indexOf(' ') >= 0) {{
+      chunks = chunks[0].split(/\\s+/).filter(Boolean);
+    }}
     var word = (chunks[0] || (state.title_lines && state.title_lines[0]) || 'FOCUS').replace(/[，。！？.,!?]/g, '').slice(0, 9).toUpperCase();
     var mStart = (moment && (moment.t0 != null ? moment.t0 : moment.start)) || 0;
     var p = M.easeOutQuint(Math.max(0, t - mStart) / 0.36);
@@ -755,12 +774,20 @@ def render_clone_preview(
     if cue_end <= mid:
         cue_end = round(mid + 0.05, 2)
 
+    from backend.services.studio.languages import default_output_language
+    # 기본(첫 번째) 미리보기는 출력 언어 기본값을 따른다. 한국어면 한국어 자막·제목으로 렌더링한다.
+    korean = lang == 'zh' and default_output_language() == 'ko'
     with registry.override_user_templates_root(tpl_root):
         proj = f'clone_prev_{template_id}_{lang}'
         pdir = directory(proj)
         pdir.mkdir(parents=True, exist_ok=True)
         cues = (
             [
+                PackagingCue(start=cue_start, end=mid, text='힘든 시기를 지나고 나면'),
+                PackagingCue(start=mid, end=cue_end, text='반등이 더 짜릿해집니다.'),
+            ]
+            if korean
+            else [
                 PackagingCue(start=cue_start, end=mid, text='走过低谷之后，'),
                 PackagingCue(start=mid, end=cue_end, text='回升才更有意思。'),
             ]
@@ -772,13 +799,13 @@ def render_clone_preview(
         )
         draft = Draft(
             id=f'{template_id}_{lang}',
-            title='好产品让复杂消失' if lang == 'zh' else 'Effortless Craft',
+            title='좋은 제품은 복잡함을 지운다' if korean else ('好产品让复杂消失' if lang == 'zh' else 'Effortless Craft'),
             scenes=[Scene(id='s1', start=round(s0, 2), end=round(s1, 2))],
             aspect='portrait',
             original_audio=False,
             layout='crop',
             crop_x=0.34,
-            packaging=Packaging(version=2, template='editorial', audience_language=lang, source_language='en', cues=cues),
+            packaging=Packaging(version=2, template='editorial', audience_language='ko' if korean else lang, source_language='en', cues=cues),
         )
         res = render_draft(
             proj, vid_src, draft, f'{template_id}_{lang}', lambda _: None,
@@ -1029,7 +1056,7 @@ def refine_clone_job(
     updated = current
     if variable_overrides:
         patch: dict[str, Any] = {}
-        for k in ('accent_color', 'font_scale', 'depth_enabled', 'grain_enabled', 'name_zh', 'name_en'):
+        for k in ('accent_color', 'font_scale', 'depth_enabled', 'grain_enabled', 'name_zh', 'name_en', 'name_ko'):
             if k in variable_overrides and variable_overrides[k] is not None:
                 patch[k] = variable_overrides[k]
         if patch:
@@ -1098,6 +1125,9 @@ def save_clone_job(
 
     if name_zh and name_zh.strip():
         bp = bp.model_copy(update={'name_zh': name_zh.strip()[:24]})
+        if re.search(r'[\uac00-\ud7a3]', name_zh):
+            # 한국어 화면의 이름 입력칸은 name_zh로 들어온다. 한글이면 한국어 이름에도 반영한다.
+            bp = bp.model_copy(update={'name_ko': name_zh.strip()[:24]})
     if name_en and name_en.strip():
         bp = bp.model_copy(update={'name_en': name_en.strip()[:28]})
 

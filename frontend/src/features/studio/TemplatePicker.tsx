@@ -3,7 +3,8 @@ import { getLocale, t } from '../../i18n'
 import { trackTemplateOverride, trackTemplatePickerShown } from '../../analytics/studio'
 import { telemetryId } from '../../analytics/workflow'
 import EditingStylePicker from './EditingStylePicker'
-import { HTML_TEMPLATE_CHOICES, chosenTemplate, isBuiltinTemplate, templateImportFields, type BuiltinTemplateChoice, type HtmlTemplateChoice } from './editingStyle'
+import OwnStylePicker from './OwnStylePicker'
+import { HTML_TEMPLATE_CHOICES, OWN_STYLES_ONLY, chosenTemplate, isBuiltinTemplate, templateImportFields, type BuiltinTemplateChoice, type HtmlTemplateChoice } from './editingStyle'
 import { resolveLocalizedCopy, useTemplateCatalog } from './templateCatalogClient'
 
 export { HTML_TEMPLATE_CHOICES, chosenTemplate, templateImportFields }
@@ -18,7 +19,7 @@ const COPY: Record<BuiltinTemplateChoice, { name: string; hint: string }> = {
 }
 
 export default function TemplatePicker({
-  value, disabled, onChange, visual = false, sourceKey = null, url, file, sourceKind = 'none', hideLegend = false,
+  value, disabled, onChange, visual = false, sourceKey = null, url, file, sourceKind = 'none', hideLegend = false, openCloneSignal = 0,
 }: {
   value: string | undefined
   disabled?: boolean
@@ -29,16 +30,21 @@ export default function TemplatePicker({
   file?: File | null
   sourceKind?: 'link' | 'file' | 'none'
   hideLegend?: boolean
+  /** 값이 바뀔 때마다(0 제외) 샘플 영상 스타일 복제 창을 연다. */
+  openCloneSignal?: number
 }) {
   const shown = useRef(false)
   const { installed } = useTemplateCatalog()
+  if (OWN_STYLES_ONLY) {
+    return <OwnStylePicker value={value} disabled={disabled} onChange={onChange} file={file} hideLegend={hideLegend} openCloneSignal={openCloneSignal} />
+  }
   useEffect(() => {
     if (visual || shown.current) return
     shown.current = true
     trackTemplatePickerShown({ recommended: 'editorial', reason_code: 'default', flag_variant: 'text', source_kind: sourceKind, latency_ms: 0 })
   }, [visual, sourceKind])
   if (visual) {
-    return <EditingStylePicker value={value} disabled={disabled} onChange={onChange} sourceKey={sourceKey} url={url} file={file} hideLegend={hideLegend} />
+    return <EditingStylePicker value={value} disabled={disabled} onChange={onChange} sourceKey={sourceKey} url={url} file={file} hideLegend={hideLegend} openCloneSignal={openCloneSignal} />
   }
   const current = chosenTemplate(value)
   const locale = getLocale()

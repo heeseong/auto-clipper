@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from 'antd'
-import { t } from '../../i18n'
+import { getLocale, t } from '../../i18n'
 import {
   trackTemplateCloneCompleted,
   trackTemplateCloneRefined,
@@ -8,6 +8,7 @@ import {
   trackTemplateCloneStarted,
 } from '../../analytics/studio'
 import {
+  cloneDisplayName,
   fetchCloneReadiness,
   getTemplateCloneJob,
   refineTemplateClone,
@@ -59,7 +60,7 @@ export default function TemplateCloneModal({ open, previewFile, onClose, onSaved
         const next = await getTemplateCloneJob(job.job_id)
         setJob(next)
         if (next.status === 'ready' && next.blueprint) {
-          setNameZh(next.blueprint.name_zh || '')
+          setNameZh(cloneDisplayName(next.blueprint, getLocale()))
           setNameEn(next.blueprint.name_en || '')
           trackTemplateCloneCompleted({
             outcome: 'success',
@@ -112,7 +113,7 @@ export default function TemplateCloneModal({ open, previewFile, onClose, onSaved
       })
       setJob(started)
       if (started.status === 'ready' && started.blueprint) {
-        setNameZh(started.blueprint.name_zh || '')
+        setNameZh(cloneDisplayName(started.blueprint, getLocale()))
         setNameEn(started.blueprint.name_en || '')
         trackTemplateCloneCompleted({
           outcome: 'success',
@@ -139,7 +140,7 @@ export default function TemplateCloneModal({ open, previewFile, onClose, onSaved
       setJob(updated)
       trackTemplateCloneRefined({ trigger: opts.instruction ? 'manual' : 'select' })
       if (updated.blueprint) {
-        setNameZh(updated.blueprint.name_zh || nameZh)
+        setNameZh(cloneDisplayName(updated.blueprint, getLocale()) || nameZh)
         setNameEn(updated.blueprint.name_en || nameEn)
       }
       if (opts.instruction) setInstruction('')
